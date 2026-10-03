@@ -1,0 +1,17 @@
+# Personal data: synced games, analyses, settings, the app window's browser profile
+app/data/
+
+# Stockfish binary (over GitHub's 100 MB limit); install.ps1 downloads it
+app/engine/
+
+# Recorded sound files are user-supplied (see README); the app falls back to synthesised sounds
+audio/
+app/public/sounds/
+
+# OS / editor
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+node_modules/
+*.log
