@@ -1,5 +1,5 @@
 import { h, esc, api, timeControl, fmtDate, toast, icon, side, accuracyOf, HOW } from '../util.mjs';
-import { store, sync, refreshGames } from '../app.mjs';
+import { store, sync, refreshGames, refreshState } from '../app.mjs';
 
 const prefs = { time: 'all', result: 'all', color: 'all', q: '', unanalysed: false, sort: 'date', dir: -1, limit: 60 };
 
@@ -11,6 +11,35 @@ export function renderGames(main) {
   const draw = () => {
     const all = store.games;
     const { profile, config } = store.state;
+    if (!config.username) {
+      page.innerHTML = `<div class="empty welcome">
+        <h2>Review your chess.com games, free.</h2>
+        <p>Enter your chess.com username. Étude downloads your public games, then Stockfish reviews them on this computer. Nothing is uploaded.</p>
+        <form class="row" id="welcomeForm">
+          <input class="field" id="welcomeUser" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username" required>
+          <button class="btn" type="submit">${icon('i-sync')}Sync my games</button>
+        </form>
+        <p class="muted" id="welcomeNote">You can change it later in Settings.</p></div>`;
+      const form = page.querySelector('#welcomeForm');
+      form.querySelector('input').focus();
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        const username = form.querySelector('input').value.trim();
+        if (!/^[\w-]{3,25}$/.test(username)) { page.querySelector('#welcomeNote').textContent = 'chess.com usernames are 3–25 letters, digits, - or _.'; return; }
+        await api.post('/api/config', { username });
+        await refreshState();
+        draw();
+        sync();
+      };
+      return;
+    }
+    const sp = store.syncing;
+    if (!all.length && sp && (sp.phase === 'start' || sp.phase === 'months')) {
+      page.innerHTML = `<div class="empty">
+        <h2>Downloading your games…</h2>
+        <p>${sp.phase === 'months' ? `Month <b class="num">${sp.done}</b> of <span class="num">${sp.total}</span> from chess.com’s archive.` : 'Asking chess.com for your archive.'} Your games appear as soon as it finishes.</p></div>`;
+      return;
+    }
     if (!all.length) {
       page.innerHTML = `<div class="empty">
         <h2>No games here yet.</h2>
@@ -86,7 +115,7 @@ export function renderGames(main) {
 
   draw();
   const off = store.on((type, data) => {
-    if (type === 'games' || type === 'analysed' || type === 'queue') draw();
+    if (type === 'games' || type === 'analysed' || type === 'queue' || (type === 'sync' && !store.games.length)) draw();
     if (type === 'progress') {
       const cell = page.querySelector(`tr[data-id="${data.id}"] .acc-cell`);
       if (cell) cell.innerHTML = progressCell(data);

@@ -10,7 +10,7 @@ export function renderSettings(main) {
     <form class="setting" id="userForm">
       <div><h3>chess.com account</h3><div class="hint">Games are pulled from this username’s public archive. Switching accounts keeps each account’s analysis on disk.</div></div>
       <div class="row">
-        <input class="field" id="username" value="${esc(config.username)}" autocomplete="off" spellcheck="false" aria-label="chess.com username" style="width:240px">
+        <input class="field" id="username" value="${esc(config.username)}" placeholder="chess.com username" autocomplete="off" spellcheck="false" aria-label="chess.com username" style="width:240px">
         <button class="btn" type="submit">Save and sync</button>
       </div>
     </form>

@@ -25,7 +25,8 @@ await fs.mkdir(path.join(DATA, 'analysis'), { recursive: true });
 
 // ---------- config ----------
 const CONFIG_FILE = path.join(DATA, 'config.json');
-let config = { username: 'Rayan_Abdoun', preset: 'standard', theme: 'auto', syncedAt: null, profile: null };
+// No default account: each install asks for its own chess.com username on first launch.
+let config = { username: '', preset: 'standard', theme: 'auto', syncedAt: null, profile: null };
 try { config = { ...config, ...JSON.parse(await fs.readFile(CONFIG_FILE, 'utf8')) }; } catch { /* first run */ }
 const saveConfig = () => fs.writeFile(CONFIG_FILE, JSON.stringify(config, null, 2));
 
@@ -52,7 +53,7 @@ function broadcast(type, data) {
 let games = [];
 const gameById = new Map();
 async function reloadGames() {
-  games = await loadGames(DATA, config.username);
+  games = config.username ? await loadGames(DATA, config.username) : [];
   gameById.clear();
   for (const g of games) gameById.set(g.id, g);
 }
@@ -179,7 +180,7 @@ const routes = {
   }),
   'POST /api/config': async (req) => {
     const body = await readBody(req);
-    const userChanged = body.username && body.username.trim().toLowerCase() !== config.username.toLowerCase();
+    const userChanged = !!body.username && body.username.trim().toLowerCase() !== config.username.toLowerCase();
     if (body.username) config.username = body.username.trim();
     if (body.preset && PRESETS[body.preset]) config.preset = body.preset;
     if (body.theme) config.theme = body.theme;
@@ -189,6 +190,7 @@ const routes = {
   },
   'POST /api/sync': async () => {
     const username = config.username;
+    if (!username) return { ok: false, message: 'Set your chess.com username first.' };
     broadcast('sync', { phase: 'start' });
     try {
       config.profile = await fetchProfile(username).catch((e) => { if (e.status === 404) throw e; return config.profile; });
@@ -208,6 +210,7 @@ const routes = {
   'POST /api/import': async (req) => {
     const { pgn = '' } = await readBody(req);
     if (!pgn.trim()) return { ok: false, message: 'Paste a PGN or drop a .pgn file first.' };
+    if (!config.username) return { ok: false, message: 'Set your chess.com username first, so Étude knows which side you played.' };
     const r = await importPgn(DATA, config.username, pgn, new Set(games.map((g) => g.url).filter(Boolean)));
     await reloadGames();
     return { ok: true, ...r, games: games.length };
@@ -307,7 +310,7 @@ await reloadGames();
 await loadIndex();
 try {
   const saved = JSON.parse(await fs.readFile(QUEUE_FILE, 'utf8'));
-  if (saved.username?.toLowerCase() === config.username.toLowerCase() && saved.ids?.length) enqueue(saved.ids);
+  if (config.username && saved.username?.toLowerCase() === config.username.toLowerCase() && saved.ids?.length) enqueue(saved.ids);
 } catch { /* nothing to resume */ }
 
 const server = http.createServer((req, res) => {

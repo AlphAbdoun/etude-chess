@@ -43,10 +43,11 @@ media.addEventListener('change', () => applyTheme());
 // ---------- chrome ----------
 function paintChrome() {
   const { config, profile } = store.state;
-  $('#userName').textContent = store.games[0]?.you.username || config.username;
+  $('#userName').textContent = store.games[0]?.you.username || config.username || 'Set username';
   const av = $('#avatar');
   if (profile?.avatar) { av.style.backgroundImage = `url(${profile.avatar})`; av.textContent = ''; }
   else { av.style.backgroundImage = ''; av.textContent = (config.username[0] || '?').toUpperCase(); }
+  $('#syncBtn').hidden = !config.username;
   $('#syncNote').textContent = ago(config.syncedAt);
   paintQueue();
 }
@@ -84,6 +85,7 @@ setInterval(() => { if (store.state) $('#syncNote').textContent = ago(store.stat
 // ---------- server events ----------
 function connectEvents() {
   const es = new EventSource('/api/events');
+  es.addEventListener('sync', (e) => { store.syncing = JSON.parse(e.data); store.emit('sync', store.syncing); });
   es.addEventListener('queue', (e) => { store.queue = JSON.parse(e.data); paintQueue(); store.emit('queue', store.queue); });
   es.addEventListener('progress', (e) => {
     const p = JSON.parse(e.data);
@@ -145,5 +147,5 @@ window.addEventListener('hashchange', route);
   await refreshGames();
   route();
   const stale = Date.now() - (store.state.config.syncedAt || 0) > 30 * 60 * 1000;
-  if (stale) sync();
+  if (stale && store.state.config.username) sync();
 })();

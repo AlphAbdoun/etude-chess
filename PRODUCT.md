@@ -8,7 +8,7 @@ The goal is to replace a paid Game Review subscription with something unlimited,
 
 ## Who it's for
 
-A club-level online player reviewing their own games at their desk after playing. The default username is `Rayan_Abdoun`; it can be changed in Settings.
+A club-level online player reviewing their own games at their desk after playing. There is no built-in account: the first launch asks for a chess.com username, which can be changed later in Settings.
 
 ## What makes it different
 
