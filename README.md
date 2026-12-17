@@ -9,7 +9,7 @@ Runs on Windows as a small local Node server opened in its own app window. No ac
 Needs Windows 10/11, [Node.js](https://nodejs.org) 18 or newer, and Microsoft Edge or Chrome.
 
 ```powershell
-git clone https://github.com/RayanAbdoun/etude-chess.git
+git clone https://github.com/AlphAbdoun/etude-chess.git
 cd etude-chess
 powershell -ExecutionPolicy Bypass -File app\install.ps1
 ```
